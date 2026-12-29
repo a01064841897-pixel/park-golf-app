@@ -264,19 +264,33 @@ html, body {
   border: 1.5px solid var(--line);
   background: var(--bg);
   color: var(--ink);
-  min-height: 44px;
-  padding: 0 14px;
+  min-height: 48px;
+  padding: 5px 14px;
   border-radius: 99px;
   font-family: inherit;
   font-size: 13.5px;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  line-height: 1.15;
 }
 .chip.active {
   background: var(--turf);
   border-color: var(--turf);
   color: #FFFFFF;
+}
+.chip-name { font-size: 13.5px; font-weight: 700; }
+.chip-sub {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  opacity: 0.82;
+  white-space: nowrap;
 }
 
 /* Hole rows */
@@ -308,6 +322,14 @@ html, body {
   min-width: 0;
 }
 
+.hole-id {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
 .hole-num {
   width: 34px;
   height: 34px;
@@ -321,6 +343,18 @@ html, body {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+.hole-dist {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--turf-ink);
+  background: var(--surface-2);
+  padding: 1px 5px;
+  border-radius: 6px;
+  white-space: nowrap;
 }
 
 .hole-par-btn {
@@ -347,6 +381,42 @@ html, body {
 .hole-diff.under { background: var(--under-soft); color: var(--under); }
 .hole-diff.over { background: var(--over-soft); color: var(--over); }
 .hole-diff.even { color: var(--ink-muted); }
+
+.course-total {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--turf-ink);
+  background: var(--surface-2);
+  border-radius: 8px;
+  padding: 4px 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.course-source {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink-muted);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 7px 10px;
+  margin-bottom: 9px;
+}
+.course-source.verified {
+  color: var(--turf-ink);
+  background: var(--surface-2);
+  border-color: transparent;
+}
+
+.par-hint {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  margin-top: 8px;
+  text-align: right;
+}
 
 .stepper {
   display: flex;
@@ -817,12 +887,7 @@ html, body {
         </div>
       </div>
 
-      <div class="course-chips" id="subCourseChips">
-        <button class="chip active" data-sub="A" type="button">A코스 (1~9)</button>
-        <button class="chip" data-sub="B" type="button">B코스 (1~9)</button>
-        <button class="chip" data-sub="C" type="button">C코스 (1~9)</button>
-        <button class="chip" data-sub="D" type="button">D코스 (1~9)</button>
-      </div>
+      <div class="course-chips" id="subCourseChips"></div>
 
       <div class="score-summary">
         <div class="score-box">
@@ -830,7 +895,7 @@ html, body {
           <span class="val" id="sumSub">33</span>
         </div>
         <div class="score-box">
-          <span class="lbl">전체 누적 (36홀)</span>
+          <span class="lbl" id="sumTotalLbl">전체 누적 (36홀)</span>
           <span class="val" id="sumTotal">132</span>
         </div>
         <div class="score-box">
@@ -843,9 +908,11 @@ html, body {
     <div class="card">
       <div class="card-head">
         <h2 class="card-title" id="holeCardTitle">A코스 홀별 타수</h2>
-        <span style="font-size:12px; color:var(--ink-muted);">PAR 버튼 누르면 3↔4↔5 변경</span>
+        <span class="course-total" id="courseTotal">606m · PAR 33</span>
       </div>
+      <div class="course-source verified" id="courseSource">양평파크골프장 제1구장 공개 코스표 기준 · 현장 티잉구역 표지판 우선</div>
       <div class="hole-grid" id="holeGrid"></div>
+      <div class="par-hint">PAR 버튼을 누르면 3↔4↔5 변경 · 거리 배지는 홀별 티잉구역 기준</div>
       <div class="field" style="margin-top:12px;">
         <label for="roundMemo">라운드 메모 (날씨·동반자·잘된 홀)</label>
         <input class="input" id="roundMemo" type="text" placeholder="예: 바람 약함, C-4 파5 버디!">
@@ -897,6 +964,7 @@ html, body {
       </div>
       <div class="fact-list">
         <div class="fact-row"><span class="fact-lbl">주소</span><span>경기 양평군 강상면 교평리 419 (진변1길 4)</span></div>
+        <div class="fact-row"><span class="fact-lbl">코스표</span><span>1구장 A 606m · B 558m · C 644m · D 685m (각 9홀 파33)</span></div>
         <div class="fact-row"><span class="fact-lbl">운영</span><span>동절기(12~3월) 09:00~18:00 · 매월 첫째 주 월요일 정기휴장</span></div>
         <div class="fact-row"><span class="fact-lbl">요금(관외)</span><span>65세 미만 평일 8,000원 / 휴일 10,000원</span></div>
         <div class="fact-row"><span class="fact-lbl">예약</span><span>관외: 카카오톡 ‘스마트양평톡톡’ 7일 전 사전예약 추첨</span></div>
@@ -925,7 +993,7 @@ html, body {
         <div class="fact-row"><span class="fact-lbl">운영</span><span>기존 동절기 09:00~17:00 (재개장 후 확인 필요)</span></div>
       </div>
       <div class="course-note">
-        2026년 9월 확장 정비 후 공식 홀별 파/거리표·요금 기준이 자료마다 엇갈려요. 인제군청 체육청소년과 확인이 가장 정확해요!
+        2026년 9월 18일 확장·재개장 후 공식 홀별 파/거리표는 아직 공개되지 않아 스코어카드에는 표준 배열(9홀 파33)을 적용했어요. 실제 거리·파는 현장 티잉구역 표지판을 따르고, 정확한 기준은 인제군청 체육청소년과 확인이 가장 정확해요!
       </div>
       <div class="link-row">
         <a class="btn btn-primary" href="tel:0334604357">군청 체육과 전화</a>
@@ -942,6 +1010,7 @@ html, body {
       </div>
       <div class="fact-list">
         <div class="fact-row"><span class="fact-lbl">주소</span><span>강원 화천군 하남면 춘화로 3061-17</span></div>
+        <div class="fact-row"><span class="fact-lbl">코스표</span><span>1구장 A 700m · B 716m / 2구장 C 765m · D 735m (각 9홀 파33)</span></div>
         <div class="fact-row"><span class="fact-lbl">주요대회</span><span>시즌 오픈 · 부부(가족) · 산천어 페스티벌 · 왕중왕전</span></div>
       </div>
       <div class="link-row">
@@ -1030,26 +1099,141 @@ html, body {
 
 <script>
 (function () {
-  // Standard Korean Park Golf 9-hole par layout (sums to 33, 36 holes = 132)
-  var DEFAULT_PAR = [3, 4, 3, 4, 3, 5, 4, 3, 4]; // sum = 33
-  var SUBS = ["A", "B", "C", "D"];
+  // 대한파크골프협회 표준 9홀 배열 (파33, 36홀 132타) — 공식 코스표가 확인되지 않은 구장에만 사용
+  var STANDARD_PAR = [3, 4, 3, 4, 3, 5, 4, 3, 4]; // sum = 33
+  var ALL_SUBS = ["A", "B", "C", "D"];
   var ROUND_IDS_KEY = "pg_round_ids";
   var ROUND_PREFIX = "pg_round:";
+  var DRAFT_KEY = "pg_draft";
+  var DRAFT_COURSE_KEY = "pg_draft_course";
+
+  // 구장별 실제 홀별 PAR·거리(m) — 2026-12-29 공개 자료 2곳 이상 교차 확인.
+  //   양평: 양평파크골프장 제1구장 (A 606m / B 558m / C 644m / D 685m, 각 파33)
+  //   화천: 화천 산천어파크골프장 (1구장 A 700m·B 716m / 2구장 C 765m·D 735m, 각 파33)
+  //   인제: 2026-09 재개장 후 공식 홀별 코스표 미공개 → 표준 배열
+  // 현장 사정으로 표지판이 바뀔 수 있어 화면에는 "현장 티잉구역 표지판 우선" 안내를 함께 표시한다.
+  var COURSE_CATALOG = {
+    "양평파크골프장": {
+      label: "양평 제1구장",
+      shortLabel: "양평",
+      subs: ["A", "B", "C", "D"],
+      subMeta: {},
+      verified: true,
+      source: "양평파크골프장 제1구장 공개 코스표 기준 · 현장 티잉구역 표지판 우선",
+      courses: {
+        A: { par: [3, 4, 3, 4, 3, 5, 4, 4, 3], dist: [57, 63, 50, 95, 43, 106, 77, 73, 42], totalDist: 606 },
+        B: { par: [3, 4, 5, 3, 3, 4, 4, 4, 3], dist: [43, 72, 104, 49, 40, 54, 68, 76, 52], totalDist: 558 },
+        C: { par: [4, 4, 3, 5, 3, 4, 3, 4, 3], dist: [77, 86, 54, 140, 50, 75, 45, 70, 47], totalDist: 644 },
+        D: { par: [3, 4, 3, 4, 4, 3, 3, 4, 5], dist: [55, 95, 55, 86, 80, 55, 62, 82, 115], totalDist: 685 }
+      }
+    },
+    "화천 산천어파크골프장": {
+      label: "화천 산천어",
+      shortLabel: "화천",
+      subs: ["A", "B", "C", "D"],
+      subMeta: { A: "1구장", B: "1구장", C: "2구장", D: "2구장" },
+      verified: true,
+      source: "화천 산천어파크골프장 공개 코스표 기준(1구장 A·B / 2구장 C·D) · 현장 티잉구역 표지판 우선",
+      courses: {
+        A: { par: [4, 3, 3, 4, 4, 3, 3, 5, 4], dist: [92, 58, 50, 80, 100, 60, 60, 130, 70], totalDist: 700 },
+        B: { par: [4, 3, 4, 3, 3, 4, 3, 4, 5], dist: [85, 50, 90, 55, 58, 85, 55, 88, 150], totalDist: 716 },
+        C: { par: [3, 5, 3, 4, 4, 4, 4, 3, 3], dist: [60, 150, 55, 90, 90, 100, 100, 60, 60], totalDist: 765 },
+        D: { par: [3, 3, 4, 3, 4, 3, 4, 4, 5], dist: [55, 50, 80, 60, 100, 60, 80, 100, 150], totalDist: 735 }
+      }
+    },
+    "인제군파크골프장(살구미)": {
+      label: "인제군파크골프장",
+      shortLabel: "인제",
+      subs: ["A", "B", "C"],
+      subMeta: {},
+      verified: false,
+      source: "2026-09 재개장 후 공식 홀별 코스표 미공개 · 표준 배열 적용 · 현장 티잉구역 표지판 우선",
+      courses: null
+    },
+    "직접 입력": {
+      label: "기타 구장",
+      shortLabel: "기타",
+      subs: ["A", "B", "C", "D"],
+      subMeta: {},
+      verified: false,
+      source: "표준 배열(9홀 파33) 적용 · 현장 티잉구역 표지판 우선",
+      courses: null
+    }
+  };
+
+  // 코스표 무결성 검증: 9홀·PAR 합계 33·거리 합계 일치·PAR 범위(3~5) — 하나라도 어긋나면 즉시 중단
+  (function verifyCourseCatalog() {
+    Object.keys(COURSE_CATALOG).forEach(function (key) {
+      var cat = COURSE_CATALOG[key];
+      if (!cat.courses) return;
+      cat.subs.forEach(function (sub) {
+        var c = cat.courses[sub];
+        var problems = [];
+        if (!c || !c.par || !c.dist) {
+          problems.push("코스 데이터 없음");
+        } else {
+          if (c.par.length !== 9) problems.push("PAR 홀 수 " + c.par.length);
+          if (c.dist.length !== 9) problems.push("거리 홀 수 " + c.dist.length);
+          var parSum = 0, distSum = 0;
+          c.par.forEach(function (p, i) {
+            parSum += p;
+            if (!(p >= 3 && p <= 5)) problems.push((i + 1) + "홀 PAR " + p);
+          });
+          c.dist.forEach(function (d, i) {
+            distSum += d;
+            if (!(d > 0)) problems.push((i + 1) + "홀 거리 " + d);
+          });
+          if (parSum !== 33) problems.push("PAR 합계 " + parSum);
+          if (typeof c.totalDist === "number" && distSum !== c.totalDist) problems.push("거리 합계 " + distSum + " ≠ " + c.totalDist);
+        }
+        if (problems.length) {
+          if (window.console && console.error) console.error("[코스표 검증 실패] " + key + " " + sub + "코스: " + problems.join(", "));
+          throw new Error("코스표 검증 실패: " + key + " " + sub + "코스");
+        }
+      });
+    });
+  })();
 
   var activeSub = "A";
-  var draft = makeEmptyDraft();
+  var draft = null;
 
-  function makeEmptyDraft() {
+  function currentVenue() {
+    var el = document.getElementById("roundCourse");
+    return (el && COURSE_CATALOG[el.value]) ? el.value : "양평파크골프장";
+  }
+
+  function subsFor(venue) {
+    var cat = COURSE_CATALOG[venue];
+    return (cat && cat.subs) ? cat.subs : ALL_SUBS;
+  }
+
+  function courseSpec(venue, sub) {
+    var cat = COURSE_CATALOG[venue];
+    var c = cat && cat.courses && cat.courses[sub];
+    if (c) return { par: c.par.slice(), dist: c.dist.slice(), verified: true };
+    return { par: STANDARD_PAR.slice(), dist: null, verified: false };
+  }
+
+  function sumArr(arr) {
+    var t = 0;
+    arr.forEach(function (v) { t += v; });
+    return t;
+  }
+
+  function makeEmptyDraft(venue) {
     var courses = {};
-    SUBS.forEach(function (s) {
-      courses[s] = DEFAULT_PAR.map(function (p) { return { par: p, score: p }; });
+    ALL_SUBS.forEach(function (s) {
+      var spec = courseSpec(venue, s);
+      courses[s] = spec.par.map(function (p, i) {
+        return { par: p, score: p, dist: spec.dist ? spec.dist[i] : null, touched: false, parManual: false };
+      });
     });
     return courses;
   }
 
   function loadDraft() {
     try {
-      var raw = sessionStorage.getItem("pg_draft");
+      var raw = sessionStorage.getItem(DRAFT_KEY);
       if (raw) {
         var parsed = JSON.parse(raw);
         if (parsed && parsed.A && parsed.A.length === 9) draft = parsed;
@@ -1058,7 +1242,92 @@ html, body {
   }
 
   function saveDraft() {
-    try { sessionStorage.setItem("pg_draft", JSON.stringify(draft)); } catch (e) {}
+    try {
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+      sessionStorage.setItem(DRAFT_COURSE_KEY, currentVenue());
+    } catch (e) {}
+  }
+
+  function storedVenue() {
+    try {
+      var v = sessionStorage.getItem(DRAFT_COURSE_KEY);
+      if (v && COURSE_CATALOG[v]) return v;
+    } catch (e) {}
+    return null;
+  }
+
+  // 구장을 바꾸면 그 구장의 실제 홀별 PAR·거리를 스코어카드에 반영한다.
+  // 사용자가 직접 입력한 타수(touched)는 덮어쓰지 않고, 수동으로 바꾼 PAR(parManual)는
+  // 같은 구장에 머무는 동안(새로고침 포함)만 유지하고 구장을 바꿀 때는 새 구장 코스표를 따른다.
+  function applyCourse(venue) {
+    var prevVenue = null;
+    try { prevVenue = sessionStorage.getItem(DRAFT_COURSE_KEY); } catch (e) {}
+    var venueChanged = !!(prevVenue && prevVenue !== venue);
+    var subs = subsFor(venue);
+    if (subs.indexOf(activeSub) < 0) activeSub = subs[0];
+    if (!draft) draft = makeEmptyDraft(venue);
+    var kept = 0;
+    ALL_SUBS.forEach(function (s) {
+      var spec = courseSpec(venue, s);
+      var holes = (draft[s] && draft[s].length === 9) ? draft[s] : [];
+      draft[s] = spec.par.map(function (targetPar, i) {
+        var prev = (holes[i] && typeof holes[i] === "object") ? holes[i] : null;
+        var prevPar = (prev && typeof prev.par === "number") ? prev.par : targetPar;
+        var prevScore = (prev && typeof prev.score === "number") ? prev.score : prevPar;
+        // 예전 초안에는 touched 표시가 없어, 파와 다르면 직접 입력한 것으로 간주한다.
+        var scoreTouched = prev
+          ? (prev.touched === true || (prev.touched === undefined && prevScore !== prevPar))
+          : false;
+        var parManual = !venueChanged && !!(prev && prev.parManual === true);
+        var par = parManual ? prevPar : targetPar;
+        var score = scoreTouched ? prevScore : par;
+        if (scoreTouched && subs.indexOf(s) >= 0) kept++;
+        return {
+          par: par,
+          score: score,
+          dist: spec.dist ? spec.dist[i] : null,
+          touched: scoreTouched,
+          parManual: parManual
+        };
+      });
+    });
+    saveDraft();
+    renderChips();
+    renderScoreboard();
+    return kept;
+  }
+
+  function renderChips() {
+    var venue = currentVenue();
+    var cat = COURSE_CATALOG[venue];
+    var subs = subsFor(venue);
+    var wrap = document.getElementById("subCourseChips");
+    wrap.innerHTML = subs.map(function (s) {
+      var spec = courseSpec(venue, s);
+      var total = spec.dist ? sumArr(spec.dist) : null;
+      var bits = [];
+      if (cat.subMeta && cat.subMeta[s]) bits.push(cat.subMeta[s]);
+      bits.push(total ? total + "m" : "표준");
+      bits.push("P" + sumArr(spec.par));
+      var on = s === activeSub;
+      return (
+        '<button class="chip' + (on ? " active" : "") + '" data-sub="' + s + '" type="button" aria-pressed="' + on + '">' +
+          '<span class="chip-name">' + s + '코스</span>' +
+          '<span class="chip-sub">' + bits.join(" · ") + '</span>' +
+        '</button>'
+      );
+    }).join("");
+    wrap.querySelectorAll(".chip").forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        activeSub = chip.getAttribute("data-sub");
+        wrap.querySelectorAll(".chip").forEach(function (c) {
+          var on = c === chip;
+          c.classList.toggle("active", on);
+          c.setAttribute("aria-pressed", String(on));
+        });
+        renderScoreboard();
+      });
+    });
   }
 
   function loadRoundIds() {
@@ -1088,7 +1357,7 @@ html, body {
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(showToast._t);
-    showToast._t = setTimeout(function () { el.classList.remove("show"); }, 1600);
+    showToast._t = setTimeout(function () { el.classList.remove("show"); }, 2400);
   }
 
   function formatDiff(diff) {
@@ -1098,13 +1367,14 @@ html, body {
 
   function sumSub(sub) {
     var par = 0, score = 0;
-    draft[sub].forEach(function (h) { par += h.par; score += h.score; });
+    (draft[sub] || []).forEach(function (h) { par += h.par; score += h.score; });
     return { par: par, score: score };
   }
 
+  // 누적 합계는 현재 구장의 실제 코스(인제는 A·B·C 27홀, 나머지 36홀)만 더한다.
   function sumAll() {
     var par = 0, score = 0;
-    SUBS.forEach(function (s) {
+    subsFor(currentVenue()).forEach(function (s) {
       var res = sumSub(s);
       par += res.par;
       score += res.score;
@@ -1113,13 +1383,29 @@ html, body {
   }
 
   function renderScoreboard() {
+    var venue = currentVenue();
+    var cat = COURSE_CATALOG[venue];
+    var subs = subsFor(venue);
+    if (subs.indexOf(activeSub) < 0) activeSub = subs[0];
+    if (!draft) draft = makeEmptyDraft(venue);
+
     var subRes = sumSub(activeSub);
     var allRes = sumAll();
     var diff = allRes.score - allRes.par;
+    var spec = courseSpec(venue, activeSub);
+    var subDist = spec.dist ? sumArr(spec.dist) : null;
 
-    document.getElementById("heroParPill").textContent = activeSub + "코스 · 9홀 · PAR " + subRes.par;
+    document.getElementById("heroParPill").textContent =
+      activeSub + "코스 · " + (subDist ? subDist + "m · " : "9홀 · ") + "PAR " + subRes.par;
     document.getElementById("holeCardTitle").textContent = activeSub + "코스 홀별 타수";
+    document.getElementById("courseTotal").textContent = (subDist ? subDist + "m · " : "표준 배열 · ") + "PAR " + subRes.par;
+
+    var sourceEl = document.getElementById("courseSource");
+    sourceEl.textContent = cat.source;
+    sourceEl.className = "course-source" + (cat.verified ? " verified" : "");
+
     document.getElementById("sumSub").textContent = subRes.score;
+    document.getElementById("sumTotalLbl").textContent = "전체 누적 (" + (subs.length * 9) + "홀)";
     document.getElementById("sumTotal").textContent = allRes.score;
 
     var diffEl = document.getElementById("sumDiff");
@@ -1130,17 +1416,21 @@ html, body {
     grid.innerHTML = draft[activeSub].map(function (h, idx) {
       var d = h.score - h.par;
       var dCls = d < 0 ? "under" : d > 0 ? "over" : "even";
+      var distHtml = (h.dist !== null && h.dist !== undefined) ? '<span class="hole-dist">' + h.dist + 'm</span>' : '';
       return (
         '<div class="hole-row">' +
           '<div class="hole-meta">' +
-            '<span class="hole-num">' + (idx + 1) + '</span>' +
-            '<button class="hole-par-btn" data-par-idx="' + idx + '" type="button">P' + h.par + '</button>' +
+            '<div class="hole-id">' +
+              '<span class="hole-num">' + (idx + 1) + '</span>' +
+              distHtml +
+            '</div>' +
+            '<button class="hole-par-btn" data-par-idx="' + idx + '" type="button" aria-label="' + (idx + 1) + '홀 PAR 변경">P' + h.par + '</button>' +
             '<span class="hole-diff ' + dCls + '">' + formatDiff(d) + '</span>' +
           '</div>' +
           '<div class="stepper">' +
-            '<button class="step-btn" data-act="dec" data-idx="' + idx + '" type="button">−</button>' +
+            '<button class="step-btn" data-act="dec" data-idx="' + idx + '" type="button" aria-label="' + (idx + 1) + '홀 타수 빼기">−</button>' +
             '<span class="step-val">' + h.score + '</span>' +
-            '<button class="step-btn" data-act="inc" data-idx="' + idx + '" type="button">+</button>' +
+            '<button class="step-btn" data-act="inc" data-idx="' + idx + '" type="button" aria-label="' + (idx + 1) + '홀 타수 더하기">+</button>' +
           '</div>' +
         '</div>'
       );
@@ -1151,8 +1441,8 @@ html, body {
         var idx = Number(btn.getAttribute("data-idx"));
         var act = btn.getAttribute("data-act");
         var h = draft[activeSub][idx];
-        if (act === "dec" && h.score > 1) h.score -= 1;
-        if (act === "inc" && h.score < 15) h.score += 1;
+        if (act === "dec" && h.score > 1) { h.score -= 1; h.touched = true; }
+        if (act === "inc" && h.score < 15) { h.score += 1; h.touched = true; }
         saveDraft();
         renderScoreboard();
       });
@@ -1163,6 +1453,8 @@ html, body {
         var idx = Number(btn.getAttribute("data-par-idx"));
         var h = draft[activeSub][idx];
         h.par = h.par === 3 ? 4 : h.par === 4 ? 5 : 3;
+        h.parManual = true;
+        if (!h.touched) h.score = h.par;
         saveDraft();
         renderScoreboard();
       });
@@ -1230,22 +1522,11 @@ html, body {
     });
   });
 
-  // Sub-course chips
-  document.querySelectorAll("#subCourseChips .chip").forEach(function (chip) {
-    chip.addEventListener("click", function () {
-      activeSub = chip.getAttribute("data-sub");
-      document.querySelectorAll("#subCourseChips .chip").forEach(function (c) {
-        c.classList.toggle("active", c === chip);
-      });
-      renderScoreboard();
-    });
-  });
-
   document.getElementById("resetDraftBtn").addEventListener("click", function () {
-    draft = makeEmptyDraft();
+    draft = makeEmptyDraft(currentVenue());
     saveDraft();
     renderScoreboard();
-    showToast("파(132타)로 초기화했어요");
+    showToast("파(" + sumAll().par + "타)로 초기화했어요");
   });
 
   document.getElementById("saveRoundBtn").addEventListener("click", function () {
@@ -1721,7 +2002,18 @@ html, body {
     }).catch(handleError);
   }
 
-  document.getElementById("roundCourse").addEventListener("change", function () { updateWeather(false); });
+  document.getElementById("roundCourse").addEventListener("change", function () {
+    var venue = currentVenue();
+    var kept = applyCourse(venue);
+    var cat = COURSE_CATALOG[venue];
+    var msg;
+    if (cat.courses) msg = cat.label + " 코스표(PAR·거리) 적용됨";
+    else if (venue === "인제군파크골프장(살구미)") msg = "인제군파크골프장 · 공식 코스표 미공개로 표준 배열 적용";
+    else msg = "기타 구장 · 표준 배열(PAR 33) 적용";
+    if (kept > 0) msg += " · 입력한 " + kept + "홀 유지";
+    showToast(msg);
+    updateWeather(false);
+  });
   document.getElementById("roundDate").addEventListener("change", function () { updateWeather(false); });
   document.getElementById("roundDate").addEventListener("input", function () { updateWeather(false); });
   weatherEls.refresh.addEventListener("click", function () { updateWeather(true); });
@@ -1740,7 +2032,9 @@ html, body {
   document.getElementById("roundDate").value = kstToday();
 
   loadDraft();
-  renderScoreboard();
+  var initVenue = storedVenue();
+  if (initVenue) document.getElementById("roundCourse").value = initVenue;
+  applyCourse(currentVenue());
   renderHistory();
   updateWeather(true);
 })();

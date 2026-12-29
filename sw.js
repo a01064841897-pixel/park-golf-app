@@ -2,7 +2,7 @@
  * 전략: 캐시 우선 + 백그라운드 갱신(stale-while-revalidate)
  * 앱 셸(HTML·매니페스트·아이콘)은 설치 시 미리 캐싱해 비행기 모드에서도 열립니다.
  */
-var CACHE_VERSION = "pg-shell-v2";
+var CACHE_VERSION = "pg-shell-v3";
 var APP_SHELL = [
   "./",
   "./index.html",
