@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>파크골프 스코어 &amp; 구장</title>
+<meta name="description" content="36홀 기본타수 132타 기준 파크골프 스코어카드와 양평·인제·화천 구장 정보를 한 화면에 담은 무료 웹앱">
+<meta name="theme-color" content="#196B42">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="파크골프">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/*
+  Three visual directions considered:
+  1. Sunlit Park Golf Fairway Scorecard: lush turf green header with diagonal mowed stripes,
+     crisp scorecard white paper surface, warm brass flagstick accent (#D99B26).
+  2. Cedar Clubhouse Noticeboard: warm wood grain pinning paper notices.
+  3. Plain Monochrome Fitness App: sterile gray cards.
+
+  Chosen: Sunlit Fairway Scorecard — instantly feels like stepping onto a green tee box
+  (양평·인제·화천) with chunky outdoor-friendly +/- score taps and legible par totals.
+  Light ground: soft morning grass tint (#F2F6F1); Dark mode: twilight green (#0E1712).
+*/
+
+:root {
+  --bg: #F2F6F1;
+  --surface: #FFFFFF;
+  --surface-2: #E6EFE5;
+  --turf: #196B42;
+  --turf-dark: #114D2F;
+  --turf-stripe: rgba(255, 255, 255, 0.05);
+  --gold: #D99B26;
+  --gold-soft: #FFF5DC;
+  --ink: #16221B;
+  --ink-muted: #4E6356;
+  --line: #D4E0D3;
+  --under: #0E7490;
+  --under-soft: #E0F5FA;
+  --over: #C2410C;
+  --over-soft: #FFEDE3;
+  --danger: #C92A2A;
+  --shadow: 0 2px 10px rgba(17, 77, 47, 0.08);
+  --radius: 16px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0E1712;
+    --surface: #16241C;
+    --surface-2: #1E3126;
+    --turf: #145435;
+    --turf-dark: #0B3521;
+    --turf-stripe: rgba(255, 255, 255, 0.04);
+    --gold: #F2BD4B;
+    --gold-soft: rgba(242, 189, 75, 0.16);
+    --ink: #EEF5F0;
+    --ink-muted: #9CB2A4;
+    --line: #274031;
+    --under: #38BDF8;
+    --under-soft: rgba(56, 189, 248, 0.16);
+    --over: #FB923C;
+    --over-soft: rgba(251, 146, 60, 0.16);
+    --danger: #F87171;
+    --shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+  }
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-x: hidden;
+}
+
+.hero {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      var(--turf-stripe) 0 24px,
+      transparent 24px 48px
+    ),
+    linear-gradient(155deg, var(--turf), var(--turf-dark));
+  color: #FFFFFF;
+  padding: calc(18px + env(safe-area-inset-top)) 16px 14px;
+}
+
+.hero-inner {
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+.hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.hero h1 {
+  font-family: "Jua", "Pretendard Variable", Pretendard, sans-serif;
+  font-size: 26px;
+  margin: 0;
+  line-height: 1.15;
+}
+
+.hero p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: rgba(255,255,255,0.8);
+}
+
+.par-pill {
+  background: rgba(255,255,255,0.16);
+  border: 1px solid rgba(255,255,255,0.22);
+  padding: 6px 10px;
+  border-radius: 99px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.nav-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.nav-tab {
+  appearance: none;
+  border: none;
+  min-height: 44px;
+  border-radius: 11px;
+  background: rgba(255,255,255,0.12);
+  color: rgba(255,255,255,0.88);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.nav-tab.active {
+  background: #FFFFFF;
+  color: var(--turf-dark);
+}
+
+.wrap {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 14px 16px calc(92px + env(safe-area-inset-bottom));
+}
+
+.panel { display: none; }
+.panel.active { display: block; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: var(--shadow);
+  margin-bottom: 12px;
+}
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.card-title {
+  font-family: "Jua", "Pretendard Variable", Pretendard, sans-serif;
+  font-size: 19px;
+  margin: 0;
+}
+
+.row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  margin-bottom: 5px;
+}
+
+.input, .select {
+  width: 100%;
+  min-height: 44px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 11px;
+  padding: 0 11px;
+  font-family: inherit;
+  font-size: 14.5px;
+}
+
+/* Live Scoreboard Summary */
+.score-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.score-box {
+  background: var(--surface-2);
+  border-radius: 12px;
+  padding: 10px 8px;
+  text-align: center;
+}
+
+.score-box .lbl { font-size: 11.5px; color: var(--ink-muted); display: block; }
+.score-box .val {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 22px;
+  font-weight: 700;
+  display: block;
+  margin-top: 1px;
+}
+
+.val.under { color: var(--under); }
+.val.over { color: var(--over); }
+
+/* Course Selector Chips */
+.course-chips {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  min-width: 0;
+  scrollbar-width: none;
+  margin-top: 12px;
+}
+.course-chips::-webkit-scrollbar { display: none; }
+
+.chip {
+  appearance: none;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 99px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.chip.active {
+  background: var(--turf);
+  border-color: var(--turf);
+  color: #FFFFFF;
+}
+
+/* Hole rows */
+.hole-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 680px) {
+  .hole-grid { grid-template-columns: 1fr 1fr; }
+}
+
+.hole-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 8px 10px;
+}
+
+.hole-meta {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.hole-num {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--turf);
+  color: #FFFFFF;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.hole-par-btn {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12.5px;
+  font-weight: 700;
+  min-height: 34px;
+  cursor: pointer;
+}
+
+.hole-diff {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+.hole-diff.under { background: var(--under-soft); color: var(--under); }
+.hole-diff.over { background: var(--over-soft); color: var(--over); }
+.hole-diff.even { color: var(--ink-muted); }
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.step-btn {
+  appearance: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1;
+}
+.step-btn:active { transform: scale(0.94); background: var(--surface-2); }
+
+.step-val {
+  min-width: 28px;
+  text-align: center;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.btn {
+  appearance: none;
+  min-height: 48px;
+  border-radius: 13px;
+  border: none;
+  padding: 0 16px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+}
+
+.btn-primary { background: var(--turf); color: #FFFFFF; flex: 1; }
+.btn-secondary { background: var(--surface-2); color: var(--ink); }
+.btn-danger { background: transparent; color: var(--danger); border: 1.5px solid var(--danger); padding: 0 12px; }
+
+/* Course Cards */
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.badge.gold { background: var(--gold-soft); color: #9A6700; }
+@media (prefers-color-scheme: dark) {
+  .badge.gold { color: var(--gold); }
+}
+
+.fact-list {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+.fact-row { display: flex; gap: 8px; }
+.fact-lbl { min-width: 68px; color: var(--ink-muted); font-weight: 700; flex-shrink: 0; }
+
+.course-note {
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 9px 11px;
+  font-size: 13px;
+  color: var(--ink-muted);
+  margin-bottom: 10px;
+}
+
+.link-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.link-row .btn { flex: 1; min-width: 120px; min-height: 44px; font-size: 14px; }
+
+/* History items */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.hist-item {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.hist-item:first-child { border-top: none; padding-top: 4px; }
+
+.hist-main strong { display: block; font-size: 15px; }
+.hist-sub { font-size: 12.5px; color: var(--ink-muted); margin-top: 2px; }
+.hist-score {
+  text-align: right;
+  font-family: "JetBrains Mono", monospace;
+}
+.hist-score .big { font-size: 20px; font-weight: 700; display: block; }
+.hist-score .diff { font-size: 12px; font-weight: 700; }
+
+/* Timeline list for tournaments */
+.tourn-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.tourn-row:first-child { border-top: none; padding-top: 2px; }
+.tourn-month {
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 700;
+  color: var(--turf);
+  min-width: 48px;
+}
+@media (prefers-color-scheme: dark) {
+  .tourn-month { color: #5CD696; }
+}
+
+.callout {
+  background: var(--gold-soft);
+  border-radius: 12px;
+  padding: 11px 13px;
+  font-size: 13.5px;
+  margin-bottom: 12px;
+}
+.callout strong { display: block; margin-bottom: 2px; }
+
+/* Bottom install / share bar */
+.bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  z-index: 20;
+  box-shadow: 0 -4px 14px rgba(17, 77, 47, 0.06);
+}
+.bottom-inner {
+  max-width: 920px;
+  margin: 0 auto;
+  display: flex;
+  gap: 8px;
+}
+.bottom-inner .btn { flex: 1; min-height: 46px; font-size: 14px; }
+.btn-install { background: var(--turf); color: #FFFFFF; }
+.btn-install.installed { background: var(--surface-2); color: var(--ink-muted); }
+
+/* Install guide sheet */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 24, 16, 0.48);
+  z-index: 60;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+.sheet-backdrop.show { display: flex; }
+.sheet {
+  width: 100%;
+  max-width: 480px;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 20px 20px 0 0;
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.25);
+  position: relative;
+}
+.sheet h3 {
+  font-family: "Jua", "Pretendard Variable", Pretendard, sans-serif;
+  font-size: 20px;
+  margin: 0 0 6px;
+}
+.sheet p { margin: 0 0 12px; font-size: 13.5px; color: var(--ink-muted); }
+.sheet-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1;
+}
+.sheet-step {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+.sheet-step .num {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--turf);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.sheet-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 4px;
+  margin-bottom: 12px;
+}
+.sheet-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  min-height: 40px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.sheet-tab.active { background: var(--surface); color: var(--turf-dark); box-shadow: var(--shadow); }
+@media (prefers-color-scheme: dark) {
+  .sheet-tab.active { color: #FFFFFF; }
+}
+.sheet-pane { display: none; }
+.sheet-pane.active { display: block; }
+.sheet .btn-primary { width: 100%; margin-top: 4px; }
+
+.install-hint {
+  font-size: 12px;
+  color: var(--ink-muted);
+  text-align: center;
+  margin-top: 10px;
+}
+
+.toast {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-16px);
+  background: #16221B;
+  color: #FFFFFF;
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 10px 16px;
+  border-radius: 99px;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.2s ease;
+  z-index: 90;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.empty {
+  text-align: center;
+  color: var(--ink-muted);
+  padding: 20px 10px;
+  font-size: 14px;
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <div class="hero-top">
+      <div>
+        <h1>파크골프 스코어 &amp; 구장</h1>
+        <p>36홀 기본타수 132타 기준 · 무료 스코어카드</p>
+      </div>
+      <span class="par-pill" id="heroParPill">A코스 · 9홀 · PAR 33</span>
+    </div>
+    <nav class="nav-tabs" id="navTabs">
+      <button class="nav-tab active" data-tab="score" type="button">스코어</button>
+      <button class="nav-tab" data-tab="history" type="button">내 기록</button>
+      <button class="nav-tab" data-tab="courses" type="button">구장 정보</button>
+      <button class="nav-tab" data-tab="events" type="button">대회 일정</button>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- Tab 1: Score Recording -->
+  <section class="panel active" id="panel-score">
+    <div class="card">
+      <div class="row-2">
+        <div class="field">
+          <label for="roundCourse">구장</label>
+          <select class="select" id="roundCourse">
+            <option value="양평파크골프장">양평파크골프장 (81홀)</option>
+            <option value="인제군파크골프장(살구미)">인제군파크골프장 (살구미 27홀)</option>
+            <option value="화천 산천어파크골프장">화천 산천어파크골프장</option>
+            <option value="직접 입력">기타 구장</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="roundDate">날짜</label>
+          <input class="input" id="roundDate" type="date">
+        </div>
+      </div>
+
+      <div class="course-chips" id="subCourseChips">
+        <button class="chip active" data-sub="A" type="button">A코스 (1~9)</button>
+        <button class="chip" data-sub="B" type="button">B코스 (1~9)</button>
+        <button class="chip" data-sub="C" type="button">C코스 (1~9)</button>
+        <button class="chip" data-sub="D" type="button">D코스 (1~9)</button>
+      </div>
+
+      <div class="score-summary">
+        <div class="score-box">
+          <span class="lbl">현재 코스</span>
+          <span class="val" id="sumSub">33</span>
+        </div>
+        <div class="score-box">
+          <span class="lbl">전체 누적 (36홀)</span>
+          <span class="val" id="sumTotal">132</span>
+        </div>
+        <div class="score-box">
+          <span class="lbl">PAR 대비</span>
+          <span class="val" id="sumDiff">E</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title" id="holeCardTitle">A코스 홀별 타수</h2>
+        <span style="font-size:12px; color:var(--ink-muted);">PAR 버튼 누르면 3↔4↔5 변경</span>
+      </div>
+      <div class="hole-grid" id="holeGrid"></div>
+      <div class="field" style="margin-top:12px;">
+        <label for="roundMemo">라운드 메모 (날씨·동반자·잘된 홀)</label>
+        <input class="input" id="roundMemo" type="text" placeholder="예: 바람 약함, C-4 파5 버디!">
+      </div>
+      <div class="action-row">
+        <button class="btn btn-secondary" id="resetDraftBtn" type="button">파 초기화</button>
+        <button class="btn btn-primary" id="saveRoundBtn" type="button">기록 저장하기</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tab 2: History -->
+  <section class="panel" id="panel-history">
+    <div class="stat-grid">
+      <div class="card" style="margin-bottom:0; text-align:center;">
+        <span style="font-size:12px; color:var(--ink-muted);">총 라운드</span>
+        <strong style="display:block; font-family:'JetBrains Mono',monospace; font-size:22px; margin-top:2px;" id="histCount">0</strong>
+      </div>
+      <div class="card" style="margin-bottom:0; text-align:center;">
+        <span style="font-size:12px; color:var(--ink-muted);">36홀 평균</span>
+        <strong style="display:block; font-family:'JetBrains Mono',monospace; font-size:22px; margin-top:2px;" id="histAvg">-</strong>
+      </div>
+      <div class="card" style="margin-bottom:0; text-align:center;">
+        <span style="font-size:12px; color:var(--ink-muted);">베스트</span>
+        <strong style="display:block; font-family:'JetBrains Mono',monospace; font-size:22px; margin-top:2px; color:var(--under);" id="histBest">-</strong>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">저장된 라운드</h2>
+      </div>
+      <div id="histList"><div class="empty">아직 저장된 기록이 없어요.<br>스코어 탭에서 라운드를 저장해 보세요!</div></div>
+      <div class="install-hint">기록은 내 폰(이 브라우저)에만 저장돼요. 다른 사람에게는 보이지 않아요.</div>
+    </div>
+  </section>
+
+  <!-- Tab 3: Courses -->
+  <section class="panel" id="panel-courses">
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">양평파크골프장</h2>
+      </div>
+      <div class="badge-row">
+        <span class="badge gold">총 81홀</span>
+        <span class="badge">1구장 36홀 (132타)</span>
+        <span class="badge">2구장 27홀 (99타)</span>
+        <span class="badge">장애인 18홀</span>
+      </div>
+      <div class="fact-list">
+        <div class="fact-row"><span class="fact-lbl">주소</span><span>경기 양평군 강상면 교평리 419 (진변1길 4)</span></div>
+        <div class="fact-row"><span class="fact-lbl">운영</span><span>동절기(12~3월) 09:00~18:00 · 매월 첫째 주 월요일 정기휴장</span></div>
+        <div class="fact-row"><span class="fact-lbl">요금(관외)</span><span>65세 미만 평일 8,000원 / 휴일 10,000원</span></div>
+        <div class="fact-row"><span class="fact-lbl">예약</span><span>관외: 카카오톡 ‘스마트양평톡톡’ 7일 전 사전예약 추첨</span></div>
+      </div>
+      <div class="course-note">
+        C-4홀(140m 파5)·D-9홀(115m 파5) 긴 홀과 나무·솥뚜껑 그린이 포인트예요. 개장 시각은 안내처마다 07:00/09:00 표기가 달라 방문 전 매표소 확인이 안전해요.
+      </div>
+      <div class="link-row">
+        <a class="btn btn-primary" href="tel:0317733052">매표소 전화</a>
+        <a class="btn btn-secondary" href="https://www.yp21.go.kr/www/contents.do?key=3879">양평군청 안내</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">인제군파크골프장 (살구미)</h2>
+      </div>
+      <div class="badge-row">
+        <span class="badge gold">총 27홀 (99타)</span>
+        <span class="badge">2026.9 확장 재개장</span>
+        <span class="badge">연중무휴 계획</span>
+      </div>
+      <div class="fact-list">
+        <div class="fact-row"><span class="fact-lbl">주소</span><span>강원 인제군 인제읍 살구미길 27-5</span></div>
+        <div class="fact-row"><span class="fact-lbl">구성</span><span>A·B·C코스 각 9홀 (총 27홀, 파99)</span></div>
+        <div class="fact-row"><span class="fact-lbl">운영</span><span>기존 동절기 09:00~17:00 (재개장 후 확인 필요)</span></div>
+      </div>
+      <div class="course-note">
+        2026년 9월 확장 정비 후 공식 홀별 파/거리표·요금 기준이 자료마다 엇갈려요. 인제군청 체육청소년과 확인이 가장 정확해요!
+      </div>
+      <div class="link-row">
+        <a class="btn btn-primary" href="tel:0334604357">군청 체육과 전화</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">화천 산천어파크골프장</h2>
+      </div>
+      <div class="badge-row">
+        <span class="badge gold">1·2구장</span>
+        <span class="badge">전국대회 주요 개최지</span>
+      </div>
+      <div class="fact-list">
+        <div class="fact-row"><span class="fact-lbl">주소</span><span>강원 화천군 하남면 춘화로 3061-17</span></div>
+        <div class="fact-row"><span class="fact-lbl">주요대회</span><span>시즌 오픈 · 부부(가족) · 산천어 페스티벌 · 왕중왕전</span></div>
+      </div>
+      <div class="link-row">
+        <a class="btn btn-secondary" href="https://www.kpga7330.com/competitions">대한파크골프협회 일정</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tab 4: Tournaments -->
+  <section class="panel" id="panel-events">
+    <div class="callout">
+      <strong>2027년 공식 일정 현황 (2026.12.29 기준)</strong>
+      대한파크골프협회 공식 일정표에 2027년 대회는 아직 올라와 있지 않아요. 대회가 발표되면 아래 ‘공식 대회 일정표 열기’에서 확인해 보세요.
+    </div>
+    <div class="callout" style="background:var(--under-soft);">
+      <strong>핵심 팁: 1월 31일 회원 등록 기준일</strong>
+      봄 전국대회들은 대부분 <strong>1월 31일</strong>까지 대한파크골프협회 회원 등록을 마쳐야 참가 자격이 생겨요.
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">참고용 2026년 화천·양평 시즌표</h2>
+      </div>
+      <div>
+        <div class="tourn-row">
+          <span class="tourn-month">2~3월</span>
+          <span style="flex:1;">화천 시즌 오픈 전국대회 (예선 2월 말 / 본선 3월 초)</span>
+        </div>
+        <div class="tourn-row">
+          <span class="tourn-month">6월</span>
+          <span style="flex:1;">화천 부부(가족) 전국 파크골프대회</span>
+        </div>
+        <div class="tourn-row">
+          <span class="tourn-month">9월</span>
+          <span style="flex:1;">화천 산천어 전국 파크골프 페스티벌</span>
+        </div>
+        <div class="tourn-row">
+          <span class="tourn-month">10월</span>
+          <span style="flex:1;">양평 3연전 (코리아 오픈 · 물맑은 양평 · 신한 쏠메이트)</span>
+        </div>
+        <div class="tourn-row">
+          <span class="tourn-month">11월</span>
+          <span style="flex:1;">화천 왕중왕전 전국 파크골프대회</span>
+        </div>
+      </div>
+      <div class="link-row" style="margin-top:12px;">
+        <a class="btn btn-secondary" href="https://www.kpga7330.com/competitions">공식 대회 일정표 열기</a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="bottom-bar">
+  <div class="bottom-inner">
+    <button class="btn btn-install" id="installBtn" type="button">앱 설치 (홈 화면에 추가)</button>
+    <button class="btn btn-secondary" id="shareBtn" type="button">공유 링크 복사</button>
+  </div>
+</div>
+
+<div class="sheet-backdrop" id="installSheet" role="dialog" aria-modal="true" aria-labelledby="installSheetTitle">
+  <div class="sheet">
+    <button class="sheet-close" id="sheetClose" type="button" aria-label="닫기">✕</button>
+    <h3 id="installSheetTitle">홈 화면에 앱처럼 추가하기</h3>
+    <p>한 번 추가하면 주소창 없이 앱처럼 열리고, 비행기 모드에서도 열려요.</p>
+    <div class="sheet-tabs" role="tablist">
+      <button class="sheet-tab active" data-os="android" type="button">안드로이드 (Chrome)</button>
+      <button class="sheet-tab" data-os="ios" type="button">아이폰 (Safari)</button>
+    </div>
+    <div class="sheet-pane active" data-os="android">
+      <div class="sheet-step"><span class="num">1</span><span>Chrome 오른쪽 위 점 세 개(⋮) 메뉴를 눌러요.</span></div>
+      <div class="sheet-step"><span class="num">2</span><span><b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 골라요.</span></div>
+      <div class="sheet-step"><span class="num">3</span><span><b>설치</b>를 누르면 홈 화면에 초록 아이콘이 생겨요.</span></div>
+      <div class="sheet-step"><span class="num">4</span><span>카카오톡 등 앱 안 브라우저에서 열었다면, 먼저 오른쪽 위 메뉴의 <b>다른 브라우저로 열기(Chrome)</b>를 눌러 주세요.</span></div>
+    </div>
+    <div class="sheet-pane" data-os="ios">
+      <div class="sheet-step"><span class="num">1</span><span>Safari 아래쪽 <b>공유</b> 버튼(네모에서 화살표 ↑)을 눌러요.</span></div>
+      <div class="sheet-step"><span class="num">2</span><span>메뉴를 내려 <b>홈 화면에 추가</b>를 골라요.</span></div>
+      <div class="sheet-step"><span class="num">3</span><span>오른쪽 위 <b>추가</b>를 누르면 홈 화면에 아이콘이 생겨요.</span></div>
+      <div class="sheet-step"><span class="num">4</span><span>카카오톡 안에서 열었다면 오른쪽 위 <b>…</b> → <b>Safari로 열기</b>를 먼저 눌러 주세요.</span></div>
+    </div>
+    <button class="btn btn-primary" id="sheetInstallNow" type="button" style="display:none;">지금 바로 설치하기</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  // Standard Korean Park Golf 9-hole par layout (sums to 33, 36 holes = 132)
+  var DEFAULT_PAR = [3, 4, 3, 4, 3, 5, 4, 3, 4]; // sum = 33
+  var SUBS = ["A", "B", "C", "D"];
+  var ROUND_IDS_KEY = "pg_round_ids";
+  var ROUND_PREFIX = "pg_round:";
+
+  var activeSub = "A";
+  var draft = makeEmptyDraft();
+
+  function makeEmptyDraft() {
+    var courses = {};
+    SUBS.forEach(function (s) {
+      courses[s] = DEFAULT_PAR.map(function (p) { return { par: p, score: p }; });
+    });
+    return courses;
+  }
+
+  function loadDraft() {
+    try {
+      var raw = sessionStorage.getItem("pg_draft");
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && parsed.A && parsed.A.length === 9) draft = parsed;
+      }
+    } catch (e) {}
+  }
+
+  function saveDraft() {
+    try { sessionStorage.setItem("pg_draft", JSON.stringify(draft)); } catch (e) {}
+  }
+
+  function loadRoundIds() {
+    try {
+      var raw = localStorage.getItem(ROUND_IDS_KEY);
+      var parsed = raw ? JSON.parse(raw) : null;
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) { return []; }
+  }
+
+  function loadRounds() {
+    var list = [];
+    loadRoundIds().forEach(function (id) {
+      try {
+        var raw = localStorage.getItem(ROUND_PREFIX + id);
+        if (raw) {
+          var r = JSON.parse(raw);
+          if (r && !r.deleted) list.push(r);
+        }
+      } catch (e) {}
+    });
+    return list;
+  }
+
+  function showToast(msg) {
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function () { el.classList.remove("show"); }, 1600);
+  }
+
+  function formatDiff(diff) {
+    if (diff === 0) return "E";
+    return diff > 0 ? "+" + diff : String(diff);
+  }
+
+  function sumSub(sub) {
+    var par = 0, score = 0;
+    draft[sub].forEach(function (h) { par += h.par; score += h.score; });
+    return { par: par, score: score };
+  }
+
+  function sumAll() {
+    var par = 0, score = 0;
+    SUBS.forEach(function (s) {
+      var res = sumSub(s);
+      par += res.par;
+      score += res.score;
+    });
+    return { par: par, score: score };
+  }
+
+  function renderScoreboard() {
+    var subRes = sumSub(activeSub);
+    var allRes = sumAll();
+    var diff = allRes.score - allRes.par;
+
+    document.getElementById("heroParPill").textContent = activeSub + "코스 · 9홀 · PAR " + subRes.par;
+    document.getElementById("holeCardTitle").textContent = activeSub + "코스 홀별 타수";
+    document.getElementById("sumSub").textContent = subRes.score;
+    document.getElementById("sumTotal").textContent = allRes.score;
+
+    var diffEl = document.getElementById("sumDiff");
+    diffEl.textContent = formatDiff(diff);
+    diffEl.className = "val " + (diff < 0 ? "under" : diff > 0 ? "over" : "");
+
+    var grid = document.getElementById("holeGrid");
+    grid.innerHTML = draft[activeSub].map(function (h, idx) {
+      var d = h.score - h.par;
+      var dCls = d < 0 ? "under" : d > 0 ? "over" : "even";
+      return (
+        '<div class="hole-row">' +
+          '<div class="hole-meta">' +
+            '<span class="hole-num">' + (idx + 1) + '</span>' +
+            '<button class="hole-par-btn" data-par-idx="' + idx + '" type="button">P' + h.par + '</button>' +
+            '<span class="hole-diff ' + dCls + '">' + formatDiff(d) + '</span>' +
+          '</div>' +
+          '<div class="stepper">' +
+            '<button class="step-btn" data-act="dec" data-idx="' + idx + '" type="button">−</button>' +
+            '<span class="step-val">' + h.score + '</span>' +
+            '<button class="step-btn" data-act="inc" data-idx="' + idx + '" type="button">+</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join("");
+
+    grid.querySelectorAll(".step-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var idx = Number(btn.getAttribute("data-idx"));
+        var act = btn.getAttribute("data-act");
+        var h = draft[activeSub][idx];
+        if (act === "dec" && h.score > 1) h.score -= 1;
+        if (act === "inc" && h.score < 15) h.score += 1;
+        saveDraft();
+        renderScoreboard();
+      });
+    });
+
+    grid.querySelectorAll(".hole-par-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var idx = Number(btn.getAttribute("data-par-idx"));
+        var h = draft[activeSub][idx];
+        h.par = h.par === 3 ? 4 : h.par === 4 ? 5 : 3;
+        saveDraft();
+        renderScoreboard();
+      });
+    });
+  }
+
+  function renderHistory() {
+    var rounds = loadRounds();
+    document.getElementById("histCount").textContent = rounds.length;
+    if (!rounds.length) {
+      document.getElementById("histAvg").textContent = "-";
+      document.getElementById("histBest").textContent = "-";
+      document.getElementById("histList").innerHTML = '<div class="empty">아직 저장된 기록이 없어요.<br>스코어 탭에서 라운드를 저장해 보세요!</div>';
+      return;
+    }
+    var sum = 0, best = Infinity;
+    rounds.forEach(function (r) {
+      sum += r.total;
+      if (r.total < best) best = r.total;
+    });
+    document.getElementById("histAvg").textContent = (sum / rounds.length).toFixed(1);
+    document.getElementById("histBest").textContent = best;
+
+    document.getElementById("histList").innerHTML = rounds.map(function (r) {
+      var d = r.total - r.par;
+      var cls = d < 0 ? "under" : d > 0 ? "over" : "";
+      return (
+        '<div class="hist-item">' +
+          '<div class="hist-main">' +
+            '<strong>' + r.course + '</strong>' +
+            '<div class="hist-sub">' + r.date + (r.memo ? ' · ' + r.memo : '') + '</div>' +
+          '</div>' +
+          '<div style="display:flex; align-items:center; gap:10px;">' +
+            '<div class="hist-score">' +
+              '<span class="big">' + r.total + '</span>' +
+              '<span class="diff ' + cls + '">' + formatDiff(d) + '</span>' +
+            '</div>' +
+            '<button class="btn btn-danger" data-del-id="' + r.id + '" type="button" style="min-height:40px; padding:0 10px; font-size:13px;">삭제</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join("");
+
+    document.querySelectorAll("[data-del-id]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = btn.getAttribute("data-del-id");
+        localStorage.setItem(ROUND_PREFIX + id, JSON.stringify({ id: id, deleted: true }));
+        renderHistory();
+        showToast("기록을 삭제했어요");
+      });
+    });
+  }
+
+  // Tabs
+  document.querySelectorAll("#navTabs .nav-tab").forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      var name = tab.getAttribute("data-tab");
+      document.querySelectorAll("#navTabs .nav-tab").forEach(function (t) {
+        t.classList.toggle("active", t === tab);
+      });
+      document.querySelectorAll(".panel").forEach(function (p) {
+        p.classList.toggle("active", p.id === "panel-" + name);
+      });
+      if (name === "history") renderHistory();
+    });
+  });
+
+  // Sub-course chips
+  document.querySelectorAll("#subCourseChips .chip").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      activeSub = chip.getAttribute("data-sub");
+      document.querySelectorAll("#subCourseChips .chip").forEach(function (c) {
+        c.classList.toggle("active", c === chip);
+      });
+      renderScoreboard();
+    });
+  });
+
+  document.getElementById("resetDraftBtn").addEventListener("click", function () {
+    draft = makeEmptyDraft();
+    saveDraft();
+    renderScoreboard();
+    showToast("파(132타)로 초기화했어요");
+  });
+
+  document.getElementById("saveRoundBtn").addEventListener("click", function () {
+    var allRes = sumAll();
+    var id = "r-" + Date.now();
+    var round = {
+      id: id,
+      course: document.getElementById("roundCourse").value,
+      date: document.getElementById("roundDate").value || "날짜 미입력",
+      memo: document.getElementById("roundMemo").value.trim(),
+      total: allRes.score,
+      par: allRes.par
+    };
+    localStorage.setItem(ROUND_PREFIX + id, JSON.stringify(round));
+    var ids = loadRoundIds();
+    ids.unshift(id);
+    localStorage.setItem(ROUND_IDS_KEY, JSON.stringify(ids));
+    document.getElementById("roundMemo").value = "";
+    renderHistory();
+    showToast("라운드 기록을 저장했어요!");
+  });
+
+  // ---------- PWA: install prompt & share ----------
+  var deferredPrompt = null;
+  var installBtn = document.getElementById("installBtn");
+  var installSheet = document.getElementById("installSheet");
+  var sheetInstallNow = document.getElementById("sheetInstallNow");
+
+  function isStandalone() {
+    return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+  }
+
+  function markInstalled() {
+    installBtn.textContent = "설치 완료 · 앱처럼 사용 중";
+    installBtn.classList.add("installed");
+  }
+
+  if (isStandalone()) markInstalled();
+
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+  });
+
+  window.addEventListener("appinstalled", function () {
+    deferredPrompt = null;
+    markInstalled();
+    closeSheet();
+    showToast("홈 화면에 추가했어요!");
+  });
+
+  function openSheet() {
+    var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var isAndroid = /android/i.test(navigator.userAgent);
+    selectOs(isIOS ? "ios" : "android");
+    sheetInstallNow.style.display = (deferredPrompt && isAndroid) ? "inline-flex" : "none";
+    installSheet.classList.add("show");
+  }
+
+  function closeSheet() {
+    installSheet.classList.remove("show");
+  }
+
+  function selectOs(os) {
+    document.querySelectorAll(".sheet-tab").forEach(function (t) {
+      t.classList.toggle("active", t.getAttribute("data-os") === os);
+    });
+    document.querySelectorAll(".sheet-pane").forEach(function (p) {
+      p.classList.toggle("active", p.getAttribute("data-os") === os);
+    });
+  }
+
+  document.querySelectorAll(".sheet-tab").forEach(function (t) {
+    t.addEventListener("click", function () { selectOs(t.getAttribute("data-os")); });
+  });
+
+  function runInstall() {
+    if (!deferredPrompt) { openSheet(); return; }
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function (choice) {
+      if (choice && choice.outcome === "accepted") {
+        markInstalled();
+      }
+      deferredPrompt = null;
+      sheetInstallNow.style.display = "none";
+      closeSheet();
+    });
+  }
+
+  installBtn.addEventListener("click", function () {
+    if (isStandalone()) { showToast("이미 홈 화면 앱으로 열려 있어요"); return; }
+    if (deferredPrompt) { runInstall(); } else { openSheet(); }
+  });
+
+  sheetInstallNow.addEventListener("click", runInstall);
+  document.getElementById("sheetClose").addEventListener("click", closeSheet);
+  installSheet.addEventListener("click", function (e) {
+    if (e.target === installSheet) closeSheet();
+  });
+
+  function copyShareLink() {
+    var url = window.location.href.split("#")[0];
+    var done = function () { showToast("공유 링크를 복사했어요!"); };
+    var fallback = function () {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = url;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, 99999);
+        var ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (ok) { done(); } else { showToast("링크를 길게 눌러 복사해 주세요: " + url); }
+      } catch (err) {
+        showToast("링크를 길게 눌러 복사해 주세요: " + url);
+      }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+      navigator.clipboard.writeText(url).then(done, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  document.getElementById("shareBtn").addEventListener("click", copyShareLink);
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("./sw.js").catch(function () {});
+    });
+  }
+
+  // Init today's date
+  var now = new Date();
+  var yyyy = now.getFullYear();
+  var mm = String(now.getMonth() + 1).padStart(2, "0");
+  var dd = String(now.getDate()).padStart(2, "0");
+  document.getElementById("roundDate").value = yyyy + "-" + mm + "-" + dd;
+
+  loadDraft();
+  renderScoreboard();
+  renderHistory();
+})();
+</script>
+</body>
+</html>
