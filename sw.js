@@ -2,7 +2,7 @@
  * 전략: 캐시 우선 + 백그라운드 갱신(stale-while-revalidate)
  * 앱 셸(HTML·매니페스트·아이콘)은 설치 시 미리 캐싱해 비행기 모드에서도 열립니다.
  */
-var CACHE_VERSION = "pg-shell-v1";
+var CACHE_VERSION = "pg-shell-v2";
 var APP_SHELL = [
   "./",
   "./index.html",
@@ -39,6 +39,12 @@ self.addEventListener("fetch", function (event) {
   if (req.method !== "GET") return;
 
   var url = new URL(req.url);
+
+  // 실시간 날씨(Open-Meteo)는 캐시하지 않고 네트워크 직통
+  if (url.hostname === "api.open-meteo.com" || url.hostname === "archive-api.open-meteo.com") {
+    return;
+  }
+
   var sameOrigin = url.origin === self.location.origin;
 
   // 페이지 이동(navigation)은 항상 앱 셸(index.html)로 응답

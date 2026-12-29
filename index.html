@@ -42,6 +42,7 @@
   --ink: #16221B;
   --ink-muted: #4E6356;
   --line: #D4E0D3;
+  --turf-ink: #196B42;
   --under: #0E7490;
   --under-soft: #E0F5FA;
   --over: #C2410C;
@@ -58,6 +59,7 @@
     --surface-2: #1E3126;
     --turf: #145435;
     --turf-dark: #0B3521;
+    --turf-ink: #5CD696;
     --turf-stripe: rgba(255, 255, 255, 0.04);
     --gold: #F2BD4B;
     --gold-soft: rgba(242, 189, 75, 0.16);
@@ -647,6 +649,107 @@ html, body {
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+/* Live Weather Card */
+.weather-card {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0) 55%),
+    var(--surface-2);
+}
+@media (prefers-color-scheme: dark) {
+  .weather-card {
+    background:
+      linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 55%),
+      var(--surface-2);
+  }
+}
+.weather-main { display: flex; align-items: center; gap: 12px; }
+.weather-icon { font-size: 38px; line-height: 1; flex-shrink: 0; width: 44px; text-align: center; }
+.weather-text { min-width: 0; flex: 1; }
+.weather-sub {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  word-break: keep-all;
+}
+.weather-status { font-size: 17px; font-weight: 800; line-height: 1.25; margin-top: 1px; }
+.weather-temp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+.weather-temp:empty { display: none; }
+.weather-now {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--turf-ink);
+}
+.weather-metrics { display: grid; gap: 6px; margin-top: 10px; }
+.weather-metric {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 4px;
+  text-align: center;
+  min-width: 0;
+}
+.wm-lbl { display: block; font-size: 11px; font-weight: 700; color: var(--ink-muted); }
+.wm-val {
+  display: block;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 14px;
+  font-weight: 700;
+  margin-top: 1px;
+  white-space: nowrap;
+}
+.weather-tip {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--gold-soft);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.weather-tip strong { font-size: 11.5px; color: #9A6700; margin-right: 4px; }
+@media (prefers-color-scheme: dark) {
+  .weather-tip strong { color: var(--gold); }
+}
+.weather-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 9px;
+  flex-wrap: wrap;
+}
+.weather-src { font-size: 11px; color: var(--ink-muted); }
+.weather-actions { display: flex; gap: 6px; margin-left: auto; }
+.weather-btn {
+  appearance: none;
+  min-height: 40px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.weather-btn:active { transform: scale(0.96); background: var(--surface-2); }
+
 .empty {
   text-align: center;
   color: var(--ink-muted);
@@ -691,6 +794,26 @@ html, body {
         <div class="field">
           <label for="roundDate">날짜</label>
           <input class="input" id="roundDate" type="date">
+        </div>
+      </div>
+
+      <div class="weather-card" id="weatherCard" aria-live="polite">
+        <div class="weather-main">
+          <span class="weather-icon" id="wIcon" aria-hidden="true">🌤️</span>
+          <div class="weather-text">
+            <div class="weather-sub" id="wSub">날씨를 불러오는 중…</div>
+            <div class="weather-status" id="wStatus">날씨 불러오는 중…</div>
+            <div class="weather-temp" id="wTemp"></div>
+          </div>
+        </div>
+        <div class="weather-metrics" id="wMetrics" style="display:none;"></div>
+        <div class="weather-tip" id="wTip" style="display:none;"></div>
+        <div class="weather-foot" id="wFoot">
+          <span class="weather-src" id="wSrc">Open-Meteo 기준</span>
+          <div class="weather-actions">
+            <button class="weather-btn" id="wRefresh" type="button" aria-label="날씨 새로고침">↻ 새로고침</button>
+            <button class="weather-btn" id="wMemoBtn" type="button">메모에 넣기</button>
+          </div>
         </div>
       </div>
 
@@ -1258,16 +1381,368 @@ html, body {
     });
   }
 
-  // Init today's date
-  var now = new Date();
-  var yyyy = now.getFullYear();
-  var mm = String(now.getMonth() + 1).padStart(2, "0");
-  var dd = String(now.getDate()).padStart(2, "0");
-  document.getElementById("roundDate").value = yyyy + "-" + mm + "-" + dd;
+  // ---------- Live course weather (Open-Meteo, no API key) ----------
+  // Coordinates verified via maps geocode/places (Google Maps & Kakao Map) on 2026-12-29.
+  var WEATHER_COURSES = {
+    "양평파크골프장": { lat: 37.4841, lon: 127.4851, name: "양평파크골프장" },
+    "인제군파크골프장(살구미)": { lat: 38.05799, lon: 128.16713, name: "인제군파크골프장(살구미)" },
+    "화천 산천어파크골프장": { lat: 38.07593, lon: 127.68802, name: "화천 산천어파크골프장" }
+  };
+  var WEATHER_MAX_FORECAST_DIFF = 15; // 오늘부터 +15일(총 16일)까지 예보
+  var WMO_INFO = {
+    0: { icon: "☀️", label: "맑음" },
+    1: { icon: "🌤️", label: "대체로 맑음" },
+    2: { icon: "⛅", label: "구름 조금" },
+    3: { icon: "☁️", label: "흐림" },
+    45: { icon: "🌫️", label: "안개" },
+    48: { icon: "🌫️", label: "서리 안개" },
+    51: { icon: "🌦️", label: "약한 이슬비" },
+    53: { icon: "🌦️", label: "이슬비" },
+    55: { icon: "🌧️", label: "짙은 이슬비" },
+    56: { icon: "🌧️", label: "얼어붙는 이슬비" },
+    57: { icon: "🌧️", label: "얼어붙는 이슬비" },
+    61: { icon: "🌧️", label: "약한 비" },
+    63: { icon: "🌧️", label: "비" },
+    65: { icon: "🌧️", label: "강한 비" },
+    66: { icon: "🌧️", label: "얼어붙는 비" },
+    67: { icon: "🌧️", label: "얼어붙는 비" },
+    71: { icon: "❄️", label: "약한 눈" },
+    73: { icon: "❄️", label: "눈" },
+    75: { icon: "❄️", label: "강한 눈" },
+    77: { icon: "❄️", label: "싸락눈" },
+    80: { icon: "🌦️", label: "약한 소나기" },
+    81: { icon: "🌦️", label: "소나기" },
+    82: { icon: "🌧️", label: "강한 소나기" },
+    85: { icon: "🌨️", label: "소나기 눈" },
+    86: { icon: "🌨️", label: "강한 소나기 눈" },
+    95: { icon: "⛈️", label: "뇌우" },
+    96: { icon: "⛈️", label: "뇌우(우박)" },
+    99: { icon: "⛈️", label: "강한 뇌우(우박)" }
+  };
+  var SNOW_CODES = [71, 73, 75, 77, 85, 86];
+  var RAIN_CODES = [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82];
+
+  var weatherEls = {
+    icon: document.getElementById("wIcon"),
+    sub: document.getElementById("wSub"),
+    status: document.getElementById("wStatus"),
+    temp: document.getElementById("wTemp"),
+    metrics: document.getElementById("wMetrics"),
+    tip: document.getElementById("wTip"),
+    foot: document.getElementById("wFoot"),
+    src: document.getElementById("wSrc"),
+    refresh: document.getElementById("wRefresh"),
+    memo: document.getElementById("wMemoBtn")
+  };
+  var weatherSeq = 0;
+  var weatherState = null;
+  var weatherKey = "";
+  var weatherFailed = false;
+
+  function wmoInfo(code) {
+    return WMO_INFO[code] || { icon: "🌡️", label: "날씨 정보" };
+  }
+
+  function pad2(n) {
+    return String(n).padStart(2, "0");
+  }
+
+  function kstToday() {
+    try {
+      var parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit"
+      }).formatToParts(new Date());
+      var o = {};
+      parts.forEach(function (p) { o[p.type] = p.value; });
+      return o.year + "-" + o.month + "-" + o.day;
+    } catch (e) {
+      var now = new Date();
+      return now.getFullYear() + "-" + pad2(now.getMonth() + 1) + "-" + pad2(now.getDate());
+    }
+  }
+
+  function ymdToUTC(s) {
+    var p = String(s).split("-");
+    return Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  }
+
+  function diffDays(ymd, baseYmd) {
+    return Math.round((ymdToUTC(ymd) - ymdToUTC(baseYmd)) / 86400000);
+  }
+
+  function formatKoDate(ymd, diff) {
+    var label = ymd;
+    try {
+      label = new Intl.DateTimeFormat("ko-KR", {
+        timeZone: "UTC", month: "long", day: "numeric", weekday: "short"
+      }).format(new Date(ymdToUTC(ymd)));
+    } catch (e) {}
+    if (diff === 0) label += " · 오늘";
+    else if (diff === 1) label += " · 내일";
+    else if (diff === -1) label += " · 어제";
+    return label;
+  }
+
+  function fmtTemp(v) {
+    return (Math.round(v * 10) / 10).toFixed(1) + "°";
+  }
+
+  function firstNum(arr) {
+    if (!arr || !arr.length) return null;
+    var v = arr[0];
+    return (typeof v === "number" && isFinite(v)) ? v : null;
+  }
+
+  function parseDaily(json, dateYmd) {
+    var d = json && json.daily;
+    if (!d || !d.time || d.time[0] !== dateYmd) return null;
+    var code = firstNum(d.weather_code);
+    var tmin = firstNum(d.temperature_2m_min);
+    var tmax = firstNum(d.temperature_2m_max);
+    if (code === null || tmin === null || tmax === null) return null;
+    var out = {
+      code: Math.round(code),
+      min: tmin,
+      max: tmax,
+      prob: firstNum(d.precipitation_probability_max),
+      precip: firstNum(d.precipitation_sum),
+      wind: firstNum(d.wind_speed_10m_max),
+      current: null
+    };
+    if (json.current && typeof json.current.temperature_2m === "number") {
+      out.current = json.current.temperature_2m;
+    }
+    return out;
+  }
+
+  function buildWeatherTip(d) {
+    var past = d.diff < 0;
+    var code = d.code;
+    var tips = [];
+    var thunder = code >= 95;
+    var snow = SNOW_CODES.indexOf(code) >= 0;
+    var rain = RAIN_CODES.indexOf(code) >= 0;
+    var wet = rain || (!past && d.prob !== null && d.prob >= 50);
+
+    if (thunder) tips.push(past ? "천둥번개가 있었던 날이에요." : "천둥번개 예보! 라운딩 일정을 조정하세요.");
+    else if (snow) tips.push(past ? "눈이 내렸던 날이에요. 같은 날씨엔 방수화를 챙기세요." : "눈 예보가 있어요. 미끄럼 주의하고 방수화를 챙기세요.");
+    else if (wet) tips.push(past ? "비가 내렸던 날이에요." : "비 예보가 있어요. 우비와 여분 양말을 챙기세요.");
+
+    if (d.min !== null) {
+      if (d.min <= -5) tips.push(past ? "한파 수준의 추위였어요." : "한파 주의! 방한 모자·장갑·핫팩을 챙기세요.");
+      else if (d.min <= 0) tips.push(past ? "영하권 추위였어요." : "영하권 추위! 방한 준비를 단단히 하세요.");
+    }
+    if (d.max !== null && d.max >= 33) {
+      tips.push(past ? "폭염이 있던 날이에요." : "폭염 주의! 물과 양산을 챙기고 그늘에서 쉬어 가세요.");
+    }
+    if (d.wind !== null) {
+      if (d.wind >= 8) tips.push(past ? "바람이 강했어요(" + d.wind.toFixed(1) + "m/s)." : "바람이 강해요(" + d.wind.toFixed(1) + "m/s). 공 방향과 클럽 선택에 주의하세요.");
+      else if (d.wind >= 5) tips.push(past ? "바람이 조금 있던 날이에요." : "바람이 조금 있어요. 클럽을 여유 있게 잡아 보세요.");
+    }
+    if (!tips.length) {
+      tips.push(past ? "이 날의 실제 기록이에요. 다음 라운딩 계획에 참고하세요." : "라운딩하기 좋은 날씨예요. 즐겁게 라운딩하세요!");
+    }
+    return tips.slice(0, 2).join(" ");
+  }
+
+  function buildWeatherMemo(d) {
+    var info = wmoInfo(d.code);
+    var parts = [info.icon + " " + info.label];
+    parts.push("최저 " + fmtTemp(d.min) + " / 최고 " + fmtTemp(d.max));
+    if (d.prob !== null) parts.push("강수확률 " + d.prob + "%");
+    else if (d.precip !== null) parts.push("강수량 " + d.precip.toFixed(1) + "mm");
+    if (d.wind !== null) parts.push("바람 " + d.wind.toFixed(1) + "m/s");
+    return parts.join(" · ");
+  }
+
+  function renderWeatherMessage(icon, sub, msg, opts) {
+    opts = opts || {};
+    weatherState = null;
+    weatherEls.icon.textContent = icon;
+    weatherEls.sub.textContent = sub;
+    weatherEls.status.textContent = msg;
+    weatherEls.temp.innerHTML = "";
+    weatherEls.metrics.innerHTML = "";
+    weatherEls.metrics.style.display = "none";
+    weatherEls.tip.innerHTML = "";
+    weatherEls.tip.style.display = "none";
+    weatherEls.foot.style.display = opts.foot === false ? "none" : "flex";
+    weatherEls.src.textContent = "";
+    weatherEls.memo.style.display = "none";
+    weatherEls.refresh.style.display = opts.refresh ? "" : "none";
+  }
+
+  function renderWeatherData(d) {
+    weatherState = d;
+    var info = wmoInfo(d.code);
+    weatherEls.icon.textContent = info.icon;
+    weatherEls.sub.textContent = d.name + " · " + formatKoDate(d.date, d.diff);
+    weatherEls.status.textContent = info.label;
+
+    var tempHtml = "";
+    if (d.diff === 0 && d.current !== null) {
+      tempHtml += '<span class="weather-now">현재 ' + fmtTemp(d.current) + '</span>';
+    }
+    tempHtml += '<span class="weather-range">최저 ' + fmtTemp(d.min) + ' / 최고 ' + fmtTemp(d.max) + '</span>';
+    weatherEls.temp.innerHTML = tempHtml;
+
+    var metrics = [];
+    if (d.prob !== null) metrics.push({ lbl: "강수확률", val: d.prob + "%" });
+    if (d.precip !== null) metrics.push({ lbl: "강수량", val: (Math.round(d.precip * 10) / 10).toFixed(1) + "mm" });
+    if (d.wind !== null) metrics.push({ lbl: "최대 풍속", val: (Math.round(d.wind * 10) / 10).toFixed(1) + " m/s" });
+    weatherEls.metrics.style.display = metrics.length ? "grid" : "none";
+    weatherEls.metrics.style.gridTemplateColumns = "repeat(" + Math.max(metrics.length, 1) + ", 1fr)";
+    weatherEls.metrics.innerHTML = metrics.map(function (m) {
+      return '<div class="weather-metric"><span class="wm-lbl">' + m.lbl + '</span><strong class="wm-val">' + m.val + '</strong></div>';
+    }).join("");
+
+    weatherEls.tip.style.display = "block";
+    weatherEls.tip.innerHTML = '<strong>라운딩 팁</strong> ' + buildWeatherTip(d);
+
+    weatherEls.foot.style.display = "flex";
+    var now = new Date();
+    weatherEls.src.textContent = "Open-Meteo 기준 · " + pad2(now.getHours()) + ":" + pad2(now.getMinutes()) + " 갱신";
+    weatherEls.memo.style.display = "";
+    weatherEls.refresh.style.display = "";
+  }
+
+  function fetchWeatherJSON(url) {
+    var opts = { cache: "no-store" };
+    var timer = null;
+    if (typeof AbortController !== "undefined") {
+      var ctrl = new AbortController();
+      opts.signal = ctrl.signal;
+      timer = setTimeout(function () { ctrl.abort(); }, 10000);
+    }
+    return fetch(url, opts).then(function (res) {
+      return res.json().catch(function () { return null; }).then(function (json) {
+        if (timer) clearTimeout(timer);
+        return { ok: res.ok, json: json };
+      });
+    }, function (err) {
+      if (timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  function finishWeather(d, course, dateVal, diff) {
+    d.name = course.name;
+    d.date = dateVal;
+    d.diff = diff;
+    if (diff !== 0) d.current = null;
+    weatherFailed = false;
+    renderWeatherData(d);
+  }
+
+  function updateWeather(force) {
+    var courseEl = document.getElementById("roundCourse");
+    var dateEl = document.getElementById("roundDate");
+    var courseVal = courseEl.value;
+    var dateVal = dateEl.value;
+    var today = kstToday();
+    var course = WEATHER_COURSES[courseVal] || null;
+    var diff = dateVal ? diffDays(dateVal, today) : null;
+    var sub = course ? course.name : "기타 구장";
+    if (dateVal) sub += " · " + formatKoDate(dateVal, diff);
+
+    var key = courseVal + "|" + dateVal;
+    if (!force && key === weatherKey && !weatherFailed) return;
+    weatherKey = key;
+    var seq = ++weatherSeq;
+    weatherFailed = false;
+
+    if (!course) {
+      renderWeatherMessage("📍", sub, "구장을 선택하면 해당 지역 날씨를 보여 드려요.", { foot: false });
+      return;
+    }
+    if (!dateVal) {
+      renderWeatherMessage("📅", sub, "날짜를 선택하면 날씨를 보여 드려요.", { foot: false });
+      return;
+    }
+    if (diff > WEATHER_MAX_FORECAST_DIFF) {
+      renderWeatherMessage("🗓️", sub, "날씨 예보는 최대 16일 앞까지 확인할 수 있어요.", { foot: false });
+      return;
+    }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      weatherFailed = true;
+      renderWeatherMessage("📡", sub, "오프라인이라 날씨를 불러오지 못했어요.", { refresh: true });
+      return;
+    }
+
+    // Loading state
+    weatherState = null;
+    weatherEls.icon.textContent = "🌤️";
+    weatherEls.sub.textContent = sub;
+    weatherEls.status.textContent = "날씨 불러오는 중…";
+    weatherEls.temp.innerHTML = "";
+    weatherEls.metrics.innerHTML = "";
+    weatherEls.metrics.style.display = "none";
+    weatherEls.tip.innerHTML = "";
+    weatherEls.tip.style.display = "none";
+    weatherEls.foot.style.display = "none";
+
+    function handleError() {
+      if (seq !== weatherSeq) return;
+      weatherFailed = true;
+      renderWeatherMessage("📡", sub, "오프라인 상태이거나 네트워크 오류로 날씨를 불러오지 못했어요.", { refresh: true });
+    }
+
+    var qs = "latitude=" + course.lat + "&longitude=" + course.lon +
+      "&wind_speed_unit=ms&timezone=Asia%2FSeoul&start_date=" + dateVal + "&end_date=" + dateVal;
+    var dailyFields = "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max";
+
+    if (diff < 0) {
+      // 과거 날짜: Archive API에서 실제 기록 조회, 없으면 최근 3개월까지의 Forecast 과거 데이터로 재시도
+      var archiveUrl = "https://archive-api.open-meteo.com/v1/archive?" + qs + dailyFields;
+      fetchWeatherJSON(archiveUrl).then(function (out) {
+        if (seq !== weatherSeq) return;
+        var d = out.ok ? parseDaily(out.json, dateVal) : null;
+        if (d) { finishWeather(d, course, dateVal, diff); return; }
+        var fbUrl = "https://api.open-meteo.com/v1/forecast?" + qs +
+          "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max";
+        return fetchWeatherJSON(fbUrl).then(function (out2) {
+          if (seq !== weatherSeq) return;
+          var d2 = out2.ok ? parseDaily(out2.json, dateVal) : null;
+          if (!d2) { handleError(); return; }
+          finishWeather(d2, course, dateVal, diff);
+        });
+      }).catch(handleError);
+      return;
+    }
+
+    var forecastUrl = "https://api.open-meteo.com/v1/forecast?" + qs +
+      "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max" +
+      "&current=temperature_2m,weather_code,wind_speed_10m";
+    fetchWeatherJSON(forecastUrl).then(function (out) {
+      if (seq !== weatherSeq) return;
+      var d = out.ok ? parseDaily(out.json, dateVal) : null;
+      if (!d) { handleError(); return; }
+      finishWeather(d, course, dateVal, diff);
+    }).catch(handleError);
+  }
+
+  document.getElementById("roundCourse").addEventListener("change", function () { updateWeather(false); });
+  document.getElementById("roundDate").addEventListener("change", function () { updateWeather(false); });
+  document.getElementById("roundDate").addEventListener("input", function () { updateWeather(false); });
+  weatherEls.refresh.addEventListener("click", function () { updateWeather(true); });
+  weatherEls.memo.addEventListener("click", function () {
+    if (!weatherState) return;
+    var memoEl = document.getElementById("roundMemo");
+    if (memoEl.value.trim()) { showToast("라운드 메모가 이미 있어요"); return; }
+    memoEl.value = buildWeatherMemo(weatherState);
+    showToast("날씨를 메모에 넣었어요");
+  });
+  window.addEventListener("online", function () {
+    if (weatherFailed) updateWeather(true);
+  });
+
+  // Init today's date (Asia/Seoul)
+  document.getElementById("roundDate").value = kstToday();
 
   loadDraft();
   renderScoreboard();
   renderHistory();
+  updateWeather(true);
 })();
 </script>
 </body>
